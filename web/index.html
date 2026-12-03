@@ -187,6 +187,9 @@ h1 { font-size: 40px; line-height: 1.08; font-weight: 700; letter-spacing: -.03e
 .pill.forthcoming { background: color-mix(in srgb, #0a84ff 14%, transparent); color: #0a6fd8; }
 @media (prefers-color-scheme: dark) { .pill.open { color: #32d163; } .pill.forthcoming { color: #40a0ff; } }
 .soon { color: #e0352b; font-weight: 600; }
+.funding { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--text-2); font-size: 13px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.funding b { color: var(--text); font-weight: 600; }
+.funding .sep { color: var(--text-3); }
 .why { color: var(--text-2); font-size: 14px; margin-top: 7px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .why b { color: var(--c); font-weight: 600; }
 .mini { display: grid; gap: 6px; }
@@ -408,6 +411,19 @@ function money(n) {
   return n >= 1e6 ? `€${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace(/\.0$/, "")}M` : `€${Math.round(n / 1e3)}k`;
 }
 
+// Topic budget, number of grants and size of each, for the card. Empty when not stated.
+function fundingHtml(call) {
+  const b = call.budget || {}, total = money(b.total), lo = money(b.min_per_project), hi = money(b.max_per_project);
+  if (!total && !hi) return "";
+  const each = lo && hi && lo !== hi ? `${lo}–${hi}` : hi || lo, n = b.expected_grants;
+  const parts = [
+    total ? `<b>${total}</b> budget` : "",
+    n ? `${n} grant${n > 1 ? "s" : ""}` : "",
+    each && !(n === 1 && each === total) ? `${each} per project` : "",
+  ].filter(Boolean);
+  return `<span class="funding">${parts.join(`<span class="sep">·</span>`)}</span>`;
+}
+
 /* ---------- Weights: always 100 across the themes that are on ---------- */
 function rebalance(fixed) {
   const others = KEYS.filter(k => S.on[k] && k !== fixed);
@@ -534,6 +550,7 @@ function makeRow(call) {
         ${call.status !== "closed" ? `<span class="pill ${esc(call.status)}">${call.status === "open" ? "Open" : "Upcoming"}</span>` : ""}${badges(call)}
         <span>${esc(call.programme)}</span><span class="sep">·</span><span>${deadlineHtml(call)}</span>
       </span>
+      ${fundingHtml(call)}
       <span class="why"></span>
     </span>
     <span class="mini">${KEYS.map(k => `<div data-k="${k}" style="--c: var(--${k})" title="${esc(THEMES[k].label)}: ${call.themes[k].score}"><u><i style="width:${call.themes[k].score}%"></i></u>${call.themes[k].score}</div>`).join("")}</span>
