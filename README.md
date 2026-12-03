@@ -6,15 +6,28 @@ Built with the [GAIK toolkit](https://github.com/GAIK-project/gaik-toolkit).
 
 ## Run it
 
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/); it installs the
+right Python version and the dependencies for you.
+
 ```bash
-cp .env.example .env        # add an OpenAI key; only needed to judge new calls
+git clone https://github.com/aaif-helsinki-hackathon/uc-1-clic-call-radar.git
+cd uc-1-clic-call-radar
 uv sync
-uv run python app.py     # then open http://localhost:8765
+uv run python app.py
 ```
 
-The repository ships with fetched calls and their judgements in `data/`, so the app works
-straight away. **Refresh from the EU portal** in the sidebar fetches the current calls and
-judges the ones that are new.
+Then open <http://localhost:8765>. To use another port: `uv run python app.py 9000`.
+
+**No key is needed to try it.** The repository includes the fetched calls and their
+judgements (`data/`, 1,405 calls, fetched 3 December 2026), so ranking, filtering and the
+dashboard work straight away.
+
+A key is only needed for **Refresh from the EU portal**, which fetches the current calls
+and judges the new ones with a language model:
+
+```bash
+cp .env.example .env        # then put an OpenAI API key in it
+```
 
 ## How it works
 
