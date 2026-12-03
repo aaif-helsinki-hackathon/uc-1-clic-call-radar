@@ -6,7 +6,7 @@
 import json
 from datetime import date
 
-from calls import _budget, _keep, _plain, normalise
+from calls import _budget, _keep, _plain, _updates, normalise
 
 TODAY = date(2026, 12, 3)
 
@@ -38,6 +38,13 @@ assert _keep(call("open", ["2026-01-01", "2027-01-01"]), TODAY)  # later cut-off
 
 assert _plain("<p>Scope:</p><ul><li>a &amp; b</li></ul>") == "Scope:\na & b"
 
+# Updates: newest first, at most three, empty and broken input tolerated.
+notices = json.dumps([{"lastChangeDate": f"2026-0{m}-01T10:00:00", "content": f"<p>note {m}</p>"} for m in (1, 3, 2, 4)]
+                     + [{"lastChangeDate": "2026-09-01", "content": "<p> </p>"}])
+assert [n["date"] for n in _updates(notices)] == ["2026-04-01", "2026-03-01", "2026-02-01"]
+assert _updates(notices)[0]["text"] == "note 4"
+assert _updates("[]") == [] and _updates("") == [] and _updates("not json") == []
+
 record = {
     "reference": "1TOPICSen",
     "url": "https://ec.europa.eu/info/funding-tenders/opportunities/data/topicDetails/X-01.json",
@@ -45,6 +52,7 @@ record = {
         "identifier": ["X-01"], "title": ["A topic"], "type": ["1"], "status": ["31094502"],
         "deadlineDate": ["2027-03-31T00:00:00.000+0000"], "descriptionByte": ["<p>Text</p>"],
         "budgetOverview": [table], "typesOfAction": ["IA", "IA"],
+        "esDA_FirstIngestDate": ["2026-11-26T10:00:00.000+0100"], "deadlineModel": ["two-stage"],
     },
 }
 got = normalise(record)
@@ -52,5 +60,6 @@ assert got["id"] == "X-01" and got["status"] == "open" and got["programme"] == "
 assert got["url"].endswith("/topic-details/X-01")  # the raw JSON link is replaced
 assert got["deadlines"] == ["2027-03-31"] and got["action_type"] == "IA"
 assert got["budget"]["total"] == 9.0
+assert got["first_seen"] == "2026-11-26" and got["deadline_model"] == "two-stage" and got["updates"] == []
 
 print("ok")

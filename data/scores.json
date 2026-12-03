@@ -27978,5 +27978,125 @@
     "quote": "a slate of 3 to 5 audiovisual works"
    }
   }
+ },
+ "ERASMUS-EDU-2027-VIRT-EXCH-WB": {
+  "summary": "The call funds online, facilitated people-to-people exchanges between young people from EU and non-associated third countries. It aims to promote intercultural dialogue, digital and soft skills, media literacy, citizenship and inclusion.",
+  "themes": {
+   "energy_systems": {
+    "score": 0,
+    "reason": "The call funds intercultural online exchanges and skills development, with no energy-systems content.",
+    "quote": "online people-to-people activities that promote intercultural dialogue"
+   },
+   "circular_economy": {
+    "score": 0,
+    "reason": "The call focuses on intercultural dialogue and education, with no circular-economy content.",
+    "quote": "promote intercultural dialogue and soft skills development"
+   },
+   "bioeconomy": {
+    "score": 0,
+    "reason": "The call focuses on online exchanges and skills development, with no bioeconomy content.",
+    "quote": "online people-to-people activities that promote intercultural dialogue"
+   }
+  }
+ },
+ "ERASMUS-EDU-2027-VIRT-EXCH-SMC": {
+  "summary": "The call funds online people-to-people exchanges between young people and participants from eligible countries, facilitated in small groups. These exchanges aim to promote intercultural dialogue, digital and soft skills, media literacy, and citizenship.",
+  "themes": {
+   "energy_systems": {
+    "score": 0,
+    "reason": "Nothing in the call concerns energy systems; it funds online intercultural exchanges and soft-skills development.",
+    "quote": "soft skills development between individuals"
+   },
+   "circular_economy": {
+    "score": 0,
+    "reason": "Nothing in the call concerns circular economy; its focus is virtual exchanges between people.",
+    "quote": "online people-to-people interactions"
+   },
+   "bioeconomy": {
+    "score": 0,
+    "reason": "Nothing in the call concerns bioeconomy, biomass, or bio-based materials and chemicals.",
+    "quote": "Fostering the digital and soft skills development"
+   }
+  }
+ },
+ "ERASMUS-EDU-2027-VIRT-EXCH-SSA": {
+  "summary": "The call funds online, facilitated exchanges between young people and individuals from eligible countries to promote intercultural dialogue and soft skills. It supports activities that develop digital and language skills, critical thinking, media literacy and citizenship.",
+  "themes": {
+   "energy_systems": {
+    "score": 0,
+    "reason": "The call funds online intercultural exchanges and does not address energy systems.",
+    "quote": "online people-to-people activities that promote intercultural dialogue"
+   },
+   "circular_economy": {
+    "score": 0,
+    "reason": "The call funds online intercultural exchanges and does not address circular economy.",
+    "quote": "online people-to-people activities that promote intercultural dialogue"
+   },
+   "bioeconomy": {
+    "score": 0,
+    "reason": "The call funds online intercultural exchanges and does not address bioeconomy.",
+    "quote": "online people-to-people activities that promote intercultural dialogue"
+   }
+  }
+ },
+ "ERASMUS-EDU-2027-VIRT-EXCH-NE": {
+  "summary": "The call funds online people-to-people exchanges between young people in the EU and eligible third countries. Activities aim to promote intercultural dialogue, digital and soft skills, critical thinking, media literacy and citizenship.",
+  "themes": {
+   "energy_systems": {
+    "score": 0,
+    "reason": "The call funds online intercultural exchanges, with no energy-system content.",
+    "quote": "online people-to-people activities that promote intercultural dialogue"
+   },
+   "circular_economy": {
+    "score": 0,
+    "reason": "The call focuses on intercultural dialogue and skills, not circularity or material value chains.",
+    "quote": "online people-to-people activities that promote intercultural dialogue"
+   },
+   "bioeconomy": {
+    "score": 0,
+    "reason": "The call funds youth exchanges and skills development, with no bio-based materials or chemicals focus.",
+    "quote": "online people-to-people activities that promote intercultural dialogue"
+   }
+  }
+ },
+ "HORIZON-JU-EUROHPC-2026-QML-07-01": {
+  "summary": "The call funds research and innovation on quantum machine learning, including quantum or hybrid algorithms, benchmarking, noise mitigation and validation. It also supports demonstrators for real-world applications and collaboration to strengthen European capabilities and uptake of quantum-enhanced AI.",
+  "themes": {
+   "energy_systems": {
+    "score": 10,
+    "reason": "Energy systems appear only as one possible application for quantum AI algorithm discovery, not as a focus on energy technologies or integration.",
+    "quote": "chemical engineering, cybersecurity and energy systems"
+   },
+   "circular_economy": {
+    "score": 0,
+    "reason": "The call focuses on quantum machine learning and does not address circular materials, resource flows, reuse or recycling.",
+    "quote": "Quantum Machine Learning"
+   },
+   "bioeconomy": {
+    "score": 0,
+    "reason": "The call focuses on quantum machine learning and does not address renewable biomass, bio-based materials or chemicals.",
+    "quote": "Quantum Machine Learning"
+   }
+  }
+ },
+ "HORIZON-MSCA-2027-COFUND-02-01": {
+  "summary": "The call co-funds talent recruitment programmes that give researchers with doctoral degrees research and academic opportunities. It aims to improve their career prospects and stability while strengthening participating organisations’ research and teaching capacity.",
+  "themes": {
+   "energy_systems": {
+    "score": 26,
+    "reason": "The call covers any research discipline and permits researcher-defined topics, so energy-systems research could fit, but the call focuses on research careers rather than energy systems.",
+    "quote": "Proposed programmes can cover any research disciplines"
+   },
+   "circular_economy": {
+    "score": 26,
+    "reason": "The call covers any research discipline and permits researcher-defined topics, so circular-economy research could fit, but the call does not specifically target circular-economy RDI.",
+    "quote": "Proposed programmes can cover any research disciplines"
+   },
+   "bioeconomy": {
+    "score": 26,
+    "reason": "The call covers any research discipline and permits researcher-defined topics, so bioeconomy research could fit, but the call does not specifically target bioeconomy RDI.",
+    "quote": "Proposed programmes can cover any research disciplines"
+   }
+  }
  }
 }

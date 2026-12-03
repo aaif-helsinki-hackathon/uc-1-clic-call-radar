@@ -1,187 +1,95 @@
-"""EU call screener for CLIC Innovation.
+"""EU call screener for CLIC Innovation: a local web app.
 
-    uv run streamlit run app.py
+    uv run python app.py        # then open http://localhost:8765
 """
 
-from datetime import date
-
-import streamlit as st
+import json
+import sys
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 from calls import load_calls, refresh_calls
 from score import load_scores, score_calls
 from themes import THEMES
 
-st.set_page_config(page_title="EU call screener", layout="wide")
+PORT = 8765
+INDEX = Path(__file__).parent / "web" / "index.html"
+refresh = {"running": False, "stage": "", "done": 0, "total": 0, "error": ""}
+refresh_lock = threading.Lock()
 
 
-@st.cache_data
-def load():
-    return load_calls(), load_scores()
+def payload():
+    """Everything the page ranks on: calls without their full text, joined with scores."""
+    calls, scores = load_calls(), load_scores()
+    judged = [
+        {**{k: v for k, v in call.items() if k != "text"}, **scores[call["id"]]}
+        for call in calls
+        if call["id"] in scores
+    ]
+    themes = {k: {"label": t["label"], "weight": t["default_weight"]} for k, t in THEMES.items()}
+    return {"themes": themes, "calls": judged, "unjudged": len(calls) - len(judged)}
 
 
-def weights_from(raw):
-    """Slider values of the selected themes as shares that add up to 1."""
-    total = sum(raw.values())
-    return {k: (v / total if total else 1 / len(raw)) for k, v in raw.items()}
+def run_refresh():
+    def progress(done, total):
+        refresh.update(stage="judging", done=done, total=total)
 
-
-def money(amount):
-    if not amount:
-        return "not stated"
-    return f"€{amount / 1e6:.1f}M" if amount >= 1e6 else f"€{amount:,.0f}"
-
-
-def deadline_of(call, today):
-    upcoming = [d for d in call["deadlines"] if d >= today]
-    return (upcoming or call["deadlines"] or ["not set"])[0 if upcoming else -1]
-
-
-calls, scores = load()
-today = str(date.today())
-
-# --- Controls ---------------------------------------------------------------------------
-with st.sidebar:
-    st.header("Themes and weights")
-    raw = {}
-    for key, theme in THEMES.items():
-        on = st.checkbox(theme["label"], value=True, key=f"on_{key}")
-        value = st.slider(
-            theme["label"], 0, 100, theme["default_weight"], step=5,
-            key=f"w_{key}", disabled=not on, label_visibility="collapsed",
-        )
-        if on:
-            raw[key] = value
-    if not raw:
-        st.warning("Select at least one theme.")
-        st.stop()
-    weights = weights_from(raw)
-    st.caption("Counts as: " + " · ".join(f"{THEMES[k]['label']} {w:.0%}" for k, w in weights.items()))
-
-    st.divider()
-    threshold = st.slider(
-        "A call is relevant when a selected theme scores at least", 0, 100, 50, step=5,
-        help="Relevance is judged per theme, so a strong single-theme call is not lost "
-             "when that theme has a small weight. The weights decide the order.",
-    )
-    st.divider()
-    if st.button("Refresh from the EU portal", help="Fetch calls and judge the new ones"):
-        with st.spinner("Fetching calls from the Funding & Tenders API"):
-            fresh = refresh_calls()
-        bar = st.progress(0.0, "Judging new calls")
-        _, failed = score_calls(fresh, on_progress=lambda done, total: bar.progress(done / total))
-        st.cache_data.clear()
+    try:
+        refresh.update(stage="fetching", done=0, total=0, error="")
+        calls = refresh_calls()
+        refresh.update(stage="judging")
+        _, failed = score_calls(calls, on_progress=progress)
         if failed:
-            st.warning(f"{failed} calls could not be judged; refresh again to retry them.")
-        st.rerun()
+            refresh["error"] = f"{failed} calls could not be judged. Refresh again to retry them."
+    except Exception as error:  # shown in the page instead of dying silently in a thread
+        refresh["error"] = f"Refresh failed: {error}"
+    finally:
+        refresh["running"] = False
 
-# --- Ranking ----------------------------------------------------------------------------
-st.title("EU funding calls for CLIC Innovation")
-view = st.segmented_control(
-    "Calls", ["Open and upcoming", "Past 12 months"], default="Open and upcoming",
-    label_visibility="collapsed",
-) or "Open and upcoming"
-past = view == "Past 12 months"
 
-in_view = [c for c in calls if (c["status"] == "closed") == past]
-judged = [c for c in in_view if c["id"] in scores]
-rows = []
-for call in judged:
-    themes = scores[call["id"]]["themes"]
-    parts = {k: weights[k] * themes[k]["score"] for k in weights}
-    if max(themes[k]["score"] for k in weights) < threshold:
-        continue
-    lead = max(parts, key=parts.get)
-    rows.append({
-        "call": call,
-        "score": round(sum(parts.values())),
-        "matched": [k for k in weights if themes[k]["score"] >= threshold],
-        "why": f"{THEMES[lead]['label']}: {themes[lead]['reason']}",
-    })
-rows.sort(key=lambda r: (-r["score"], deadline_of(r["call"], today)))
+class Handler(BaseHTTPRequestHandler):
+    def send(self, body, content_type="application/json", status=200):
+        data = body if isinstance(body, bytes) else json.dumps(body, ensure_ascii=False).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", f"{content_type}; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(data)
 
-if not calls:
-    st.info("No calls loaded yet. Use **Refresh from the EU portal** in the sidebar.")
-    st.stop()
+    def do_GET(self):
+        url = urlparse(self.path)
+        if url.path == "/":
+            self.send(INDEX.read_bytes(), "text/html")
+        elif url.path == "/api/calls":
+            self.send(payload())
+        elif url.path == "/api/status":
+            self.send(refresh)
+        elif url.path == "/api/text":
+            wanted = parse_qs(url.query).get("id", [""])[0]
+            text = next((c["text"] for c in load_calls() if c["id"] == wanted), None)
+            self.send({"text": text}, status=200 if text is not None else 404)
+        else:
+            self.send({"error": "not found"}, status=404)
 
-# --- Overview ---------------------------------------------------------------------------
-left, right = st.columns([2, 3])
-with left:
-    a, b = st.columns(2)
-    a.metric("Calls checked", len(judged))
-    b.metric("Relevant", len(rows))
-    if len(judged) < len(in_view):
-        st.caption(f"{len(in_view) - len(judged)} calls in this view are not judged yet.")
-with right:
-    st.caption("Relevant calls per theme")
-    st.bar_chart(
-        {THEMES[k]["label"]: sum(k in r["matched"] for r in rows) for k in weights},
-        horizontal=True, height=40 + 40 * len(weights),
-    )
+    def do_POST(self):
+        # A refresh spends model calls: only this page may start one, not another site.
+        origin = self.headers.get("Origin")
+        if self.path != "/api/refresh" or (origin and urlparse(origin).netloc != self.headers.get("Host")):
+            return self.send({"error": "not allowed"}, status=403)
+        with refresh_lock:
+            if not refresh["running"]:
+                refresh["running"] = True
+                threading.Thread(target=run_refresh, daemon=True).start()
+        self.send(refresh)
 
-if not rows:
-    st.info("No call reaches the relevance threshold for the selected themes.")
-    st.stop()
+    def log_message(self, *args):  # keep the terminal for errors
+        pass
 
-# --- Shortlist --------------------------------------------------------------------------
-st.subheader("Shortlist")
-st.caption("Select a row to read the detail below.")
-table = [
-    {
-        "#": rank,
-        "Score": r["score"],
-        "Call": r["call"]["title"],
-        "Deadline": deadline_of(r["call"], today),
-        "Status": r["call"]["status"],
-        "Themes": ", ".join(THEMES[k]["label"] for k in r["matched"]),
-        "Why it matches": r["why"],
-        "Link": r["call"]["url"],
-    }
-    for rank, r in enumerate(rows, 1)
-]
-picked = st.dataframe(
-    table, hide_index=True, height=420, on_select="rerun", selection_mode="single-row",
-    column_config={
-        "#": st.column_config.NumberColumn(width=40),
-        "Score": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%d", width=90),
-        "Call": st.column_config.TextColumn(width=280),
-        "Themes": st.column_config.TextColumn(width=140),
-        "Why it matches": st.column_config.TextColumn(width=520),
-        "Link": st.column_config.LinkColumn(display_text="Open call", width=90),
-    },
-)
 
-# --- Detail -----------------------------------------------------------------------------
-selected = picked.selection.rows
-row = rows[selected[0] if selected else 0]
-call, judgement = row["call"], scores[row["call"]["id"]]
-
-st.divider()
-st.subheader(call["title"])
-st.caption(" · ".join(filter(None, [
-    call["id"], call["call_title"], call["action_type"], call["status"],
-    f"opens {call['opens']}" if call["status"] == "forthcoming" and call["opens"] else "",
-    "deadline " + ", ".join(call["deadlines"]) if call["deadlines"] else "",
-])))
-st.write(judgement["summary"])
-st.link_button("Open the original call", call["url"])
-
-budget = call["budget"] or {}
-a, b, c = st.columns(3)
-a.metric("Budget for this topic", money(budget.get("total")))
-b.metric("Expected grants", budget.get("expected_grants") or "not stated")
-low, high = budget.get("min_per_project"), budget.get("max_per_project")
-c.metric("Funding per project", money(high) if low == high else f"{money(low)} to {money(high)}")
-
-st.markdown("**Match by theme**")
-for key in weights:
-    theme = judgement["themes"][key]
-    with st.container(border=True):
-        head, body = st.columns([1, 4])
-        head.metric(THEMES[key]["label"], theme["score"], help=f"Counts {weights[key]:.0%} in the ranking")
-        body.write(theme["reason"])
-        if theme["quote"]:
-            body.markdown(f"> {theme['quote']}")
-            body.caption("Quoted from the call text")
-
-with st.expander("Full call text"):
-    st.text(call["text"])
+if __name__ == "__main__":
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else PORT
+    print(f"EU call screener: http://localhost:{port}")
+    ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()

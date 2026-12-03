@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EU call screener</title>
+<style>
+:root {
+  --bg: #f5f5f7; --surface: #ffffff; --surface-2: #f0f0f3; --line: rgba(0,0,0,.08);
+  --text: #1d1d1f; --text-2: #6e6e73; --text-3: #a1a1a6; --accent: #0071e3;
+  --energy_systems: #ff9500; --circular_economy: #0a84ff; --bioeconomy: #30b65a;
+  --shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06);
+  --shadow-lift: 0 2px 4px rgba(0,0,0,.05), 0 16px 40px rgba(0,0,0,.10);
+  --ease: cubic-bezier(.22,.9,.24,1);
+  --glass: rgba(255,255,255,.72);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000000; --surface: #1c1c1e; --surface-2: #2c2c2e; --line: rgba(255,255,255,.10);
+    --text: #f5f5f7; --text-2: #a1a1a6; --text-3: #6e6e73; --accent: #2997ff;
+    --energy_systems: #e76624; --circular_economy: #40a0ff; --bioeconomy: #2ab656;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.4);
+    --shadow-lift: 0 2px 4px rgba(0,0,0,.5), 0 16px 40px rgba(0,0,0,.6);
+    --glass: rgba(28,28,30,.72);
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-font-smoothing: antialiased; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+  letter-spacing: -.01em;
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+
+.shell { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 40px; max-width: 1280px; margin: 0 auto; padding: 48px 32px 96px; }
+@media (max-width: 900px) { .shell { grid-template-columns: 1fr; gap: 24px; padding: 24px 16px 64px; } }
+
+/* ---------- Controls ---------- */
+.controls { position: sticky; top: 32px; align-self: start; display: grid; gap: 16px; }
+@media (max-width: 900px) { .controls { position: static; } }
+.card { background: var(--surface); border-radius: 20px; padding: 22px; box-shadow: var(--shadow); }
+.eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); margin: 0 0 14px; }
+
+.split { display: flex; height: 8px; border-radius: 99px; overflow: hidden; background: var(--surface-2); margin-bottom: 20px; gap: 2px; }
+.split i { display: block; height: 100%; transition: flex-grow .45s var(--ease), opacity .3s; border-radius: 2px; }
+
+.theme { padding: 10px 0; }
+.theme + .theme { border-top: 1px solid var(--line); }
+.theme-head { display: flex; align-items: center; gap: 10px; }
+.theme-name { flex: 1; font-weight: 600; transition: color .3s; }
+.theme-pct { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--text-2); min-width: 44px; text-align: right; transition: opacity .3s; }
+.theme.off .theme-name { color: var(--text-3); }
+.theme.off .theme-pct { opacity: 0; }
+.theme-slider { overflow: hidden; max-height: 40px; opacity: 1; transition: max-height .4s var(--ease), opacity .3s; }
+.theme.off .theme-slider { max-height: 0; opacity: 0; }
+
+.switch { position: relative; width: 38px; height: 23px; border-radius: 99px; background: var(--surface-2); transition: background .25s; flex: none; box-shadow: inset 0 0 0 1px var(--line); }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 19px; height: 19px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .3s var(--ease); }
+.switch[aria-checked="true"] { background: var(--c); box-shadow: none; }
+.switch[aria-checked="true"]::after { transform: translateX(15px); }
+.switch.shake { animation: shake .35s; }
+@keyframes shake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; margin: 4px 0 0; cursor: pointer; --c: var(--accent); --fill: 50%; }
+input[type=range]::-webkit-slider-runnable-track { height: 5px; border-radius: 99px; background: linear-gradient(to right, var(--c) var(--fill), var(--surface-2) var(--fill)); }
+input[type=range]::-moz-range-track { height: 5px; border-radius: 99px; background: var(--surface-2); }
+input[type=range]::-moz-range-progress { height: 5px; border-radius: 99px; background: var(--c); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -8.5px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.28), 0 0 0 .5px rgba(0,0,0,.08); transition: transform .15s var(--ease); }
+input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.28), 0 0 0 .5px rgba(0,0,0,.08); }
+input[type=range]:active::-webkit-slider-thumb { transform: scale(1.15); }
+
+.field-row { display: flex; align-items: baseline; justify-content: space-between; }
+.field-row strong { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.hint { color: var(--text-2); font-size: 13px; margin: 8px 0 0; }
+
+.refresh { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 11px; border-radius: 12px; background: var(--surface-2); font-weight: 600; font-size: 14px; transition: transform .15s var(--ease), background .2s; }
+.refresh:hover { background: var(--line); }
+.refresh:active { transform: scale(.97); }
+.refresh[disabled] { cursor: default; opacity: .7; }
+.refresh svg { width: 15px; height: 15px; }
+.refresh.busy svg { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.progress { height: 0; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin-top: 0; opacity: 0; transition: opacity .3s, height .3s, margin .3s; }
+.progress.on { opacity: 1; height: 3px; margin-top: 12px; }
+.progress i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width .4s var(--ease); }
+
+/* ---------- Header ---------- */
+h1 { font-size: 40px; line-height: 1.08; font-weight: 700; letter-spacing: -.03em; margin: 0 0 6px; }
+.sub { color: var(--text-2); font-size: 17px; margin: 0 0 28px; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+
+.segmented { position: relative; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--surface-2); border-radius: 11px; padding: 3px; }
+.segmented button { position: relative; z-index: 1; padding: 7px 18px; font-size: 14px; font-weight: 600; color: var(--text-2); transition: color .25s; white-space: nowrap; }
+.segmented button[aria-pressed="true"] { color: var(--text); }
+.segmented { grid-auto-columns: auto; }
+.segmented .thumb { position: absolute; top: 3px; bottom: 3px; left: 0; width: 0; background: var(--surface); border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.04); transition: transform .4s var(--ease), width .4s var(--ease); }
+.segmented.small button { padding: 5px 13px; font-size: 13px; }
+.filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; margin-bottom: 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { padding: 6px 13px; border-radius: 99px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); font-size: 13px; font-weight: 600; color: var(--text-2); transition: background .25s, color .25s, transform .15s var(--ease), box-shadow .25s; }
+.chip:active { transform: scale(.95); }
+.chip[aria-pressed="true"] { background: var(--text); color: var(--bg); box-shadow: none; }
+.chip small { font-weight: 500; opacity: .6; margin-left: 4px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.sortbox { display: flex; align-items: center; gap: 10px; color: var(--text-3); font-size: 13px; font-weight: 500; }
+.pill.new { background: color-mix(in srgb, #af52de 15%, transparent); color: #8e3cc0; }
+@media (prefers-color-scheme: dark) { .pill.new { color: #cf8cf5; } }
+.views > * { animation: rise .45s var(--ease) both; }
+
+/* ---------- Dashboard ---------- */
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; }
+@media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+.kpi { background: var(--surface); border-radius: 20px; padding: 20px; box-shadow: var(--shadow); }
+.kpi small { display: block; color: var(--text-2); font-size: 13px; font-weight: 500; }
+.kpi strong { display: block; font-size: 34px; line-height: 1.1; font-weight: 700; letter-spacing: -.035em; margin: 8px 0 4px; font-variant-numeric: tabular-nums; }
+.kpi span { color: var(--text-3); font-size: 12px; }
+.dash { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 1100px) { .dash { grid-template-columns: 1fr; } }
+.panelcard { background: var(--surface); border-radius: 20px; padding: 22px; box-shadow: var(--shadow); min-width: 0; }
+.panelcard.wide { grid-column: 1 / -1; }
+.panelcard h3 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -.015em; }
+.panelcard .note { color: var(--text-2); font-size: 13px; margin: 3px 0 18px; }
+.cols { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; align-items: end; height: 170px; border-bottom: 1px solid var(--line); }
+.col { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; cursor: default; }
+.col b { font-size: 12px; font-weight: 600; color: var(--text-2); margin-bottom: 4px; font-variant-numeric: tabular-nums; transition: opacity .3s; }
+.col i { display: block; width: min(100%, 34px); height: 0; background: var(--accent); border-radius: 4px 4px 0 0; transition: height .6s var(--ease), opacity .3s; }
+.col:hover i { filter: brightness(1.12); }
+.col.dim i { opacity: .28; }
+.col.zero b { opacity: 0; }
+.colx { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; margin-top: 7px; font-size: 11px; color: var(--text-3); text-align: center; white-space: nowrap; }
+.cols.hist { position: relative; }
+.cut { position: absolute; top: -6px; bottom: 0; width: 0; border-left: 1.5px dashed var(--text-2); transition: left .5s var(--ease); pointer-events: none; }
+.cut::before { content: attr(data-label); position: absolute; top: -14px; left: 6px; font-size: 11px; font-weight: 600; color: var(--text-2); white-space: nowrap; }
+.hbars { position: relative; display: grid; gap: 11px; }
+.hbar { display: grid; grid-template-columns: minmax(90px, 150px) 1fr auto; align-items: center; gap: 12px; font-size: 13.5px; }
+.hbar > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.hbar u { display: block; height: 10px; border-radius: 0 4px 4px 0; background: var(--surface-2); overflow: hidden; text-decoration: none; }
+.hbar u i { display: block; height: 100%; width: 0; background: var(--c, var(--accent)); border-radius: 0 4px 4px 0; transition: width .6s var(--ease); }
+.hbar em { font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; min-width: 62px; }
+.hbar em small { display: block; font-weight: 400; color: var(--text-3); font-size: 11px; }
+.tops { list-style: none; margin: 0; padding: 0; }
+.tops li { display: grid; grid-template-columns: 78px minmax(0, 1fr) auto 14px; gap: 14px; align-items: center; padding: 11px 8px; margin: 0 -8px; border-radius: 12px; cursor: pointer; transition: background .2s; }
+.tops li + li { box-shadow: 0 -1px 0 var(--line); }
+.tops li:hover { background: var(--surface-2); box-shadow: none; }
+.tops strong { font-size: 17px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.tops span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.tops small { color: var(--text-2); font-size: 13px; white-space: nowrap; }
+.tip { position: fixed; z-index: 30; pointer-events: none; background: var(--text); color: var(--bg); padding: 7px 11px; border-radius: 10px; font-size: 12.5px; line-height: 1.35; opacity: 0; transition: opacity .15s; max-width: 260px; white-space: pre-line; }
+.tip.on { opacity: 1; }
+.update { background: var(--surface); border-radius: 14px; padding: 13px 15px; margin-bottom: 8px; box-shadow: 0 0 0 .5px var(--line); font-size: 13.5px; color: var(--text-2); }
+.update b { display: block; color: var(--text); font-size: 12px; margin-bottom: 3px; }
+.update p { margin: 0; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+
+.summary { display: grid; grid-template-columns: auto 1fr; gap: 36px; align-items: center; background: var(--surface); border-radius: 24px; padding: 26px 30px; box-shadow: var(--shadow); margin-bottom: 28px; }
+@media (max-width: 700px) { .summary { grid-template-columns: 1fr; gap: 20px; } }
+.big { font-size: 64px; line-height: 1; font-weight: 700; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.big-label { color: var(--text-2); margin-top: 6px; font-size: 14px; }
+.big-label b { color: var(--text); font-variant-numeric: tabular-nums; }
+.breakdown { display: grid; gap: 12px; }
+.bd { display: grid; grid-template-columns: 130px 1fr 34px; align-items: center; gap: 12px; font-size: 14px; transition: opacity .3s; }
+.bd.off { opacity: .3; }
+.bd-name { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c); flex: none; }
+.bd-track { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.bd-track i { display: block; height: 100%; width: 0; border-radius: 99px; background: var(--c); transition: width .6s var(--ease); }
+.bd-n { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ---------- List ---------- */
+.list { position: relative; list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.row { display: grid; grid-template-columns: 26px 54px minmax(0, 1fr) 96px 16px; align-items: center; gap: 16px; background: var(--surface); border-radius: 18px; padding: 16px 18px 16px 14px; box-shadow: var(--shadow); cursor: pointer; transition: box-shadow .25s, background .25s; will-change: transform; }
+.row:hover { box-shadow: var(--shadow-lift); }
+.row:active { scale: .995; }
+.row.selected { box-shadow: 0 0 0 2px var(--accent), var(--shadow-lift); }
+.rank { color: var(--text-3); font-weight: 600; font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+.ring { position: relative; width: 54px; height: 54px; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 4.5; }
+.ring .track { stroke: var(--surface-2); }
+.ring .arc { stroke: var(--c); stroke-linecap: round; stroke-dasharray: 138.2; stroke-dashoffset: 138.2; transition: stroke-dashoffset .6s var(--ease), stroke .4s; }
+.ring span { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 700; font-size: 17px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.title { font-weight: 600; font-size: 16px; line-height: 1.3; letter-spacing: -.015em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--text-2); font-size: 13px; margin-top: 5px; }
+.meta .sep { color: var(--text-3); }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 12px; font-weight: 600; background: var(--surface-2); color: var(--text-2); }
+.pill.open { background: color-mix(in srgb, #30b65a 16%, transparent); color: #1f8f43; }
+.pill.forthcoming { background: color-mix(in srgb, #0a84ff 14%, transparent); color: #0a6fd8; }
+@media (prefers-color-scheme: dark) { .pill.open { color: #32d163; } .pill.forthcoming { color: #40a0ff; } }
+.soon { color: #e0352b; font-weight: 600; }
+.why { color: var(--text-2); font-size: 14px; margin-top: 7px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.why b { color: var(--c); font-weight: 600; }
+.mini { display: grid; gap: 6px; }
+.mini div { display: grid; grid-template-columns: 1fr 24px; align-items: center; gap: 8px; font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; text-align: right; transition: opacity .3s; }
+.mini div.off { opacity: .25; }
+.mini u { display: block; height: 5px; border-radius: 99px; background: var(--surface-2); overflow: hidden; text-decoration: none; }
+.mini u i { display: block; height: 100%; border-radius: 99px; background: var(--c); }
+.chev { color: var(--text-3); font-size: 20px; line-height: 1; transition: transform .25s var(--ease); }
+.row:hover .chev { transform: translateX(3px); }
+@media (max-width: 700px) { .row { grid-template-columns: 54px minmax(0, 1fr); } .rank, .mini, .chev { display: none; } }
+
+.more { display: block; margin: 20px auto 0; padding: 10px 22px; border-radius: 99px; background: var(--surface); box-shadow: var(--shadow); font-weight: 600; font-size: 14px; color: var(--accent); transition: transform .15s var(--ease); }
+.more:active { transform: scale(.96); }
+.foot { text-align: center; color: var(--text-3); font-size: 13px; margin-top: 18px; }
+.empty { text-align: center; padding: 64px 20px; color: var(--text-2); }
+.empty strong { display: block; font-size: 20px; color: var(--text); margin-bottom: 6px; letter-spacing: -.02em; }
+[hidden] { display: none !important; }
+
+/* ---------- Detail panel ---------- */
+.scrim { position: fixed; inset: 0; background: rgba(0,0,0,.28); opacity: 0; pointer-events: none; transition: opacity .35s; z-index: 10; }
+.scrim.on { opacity: 1; pointer-events: auto; }
+.panel { position: fixed; top: 12px; right: 12px; bottom: 12px; width: min(560px, calc(100vw - 24px)); background: var(--glass); -webkit-backdrop-filter: saturate(180%) blur(28px); backdrop-filter: saturate(180%) blur(28px); border-radius: 26px; box-shadow: 0 24px 80px rgba(0,0,0,.28), 0 0 0 .5px var(--line); transform: translateX(calc(100% + 24px)); transition: transform .5s var(--ease); z-index: 11; display: flex; flex-direction: column; overflow: hidden; }
+.panel.on { transform: none; }
+.panel-bar { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px 8px 26px; flex: none; }
+.panel-id { font-size: 12px; font-weight: 600; color: var(--text-3); letter-spacing: .02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.close { width: 30px; height: 30px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; font-size: 15px; color: var(--text-2); flex: none; transition: transform .15s var(--ease), background .2s; }
+.close:hover { background: var(--line); }
+.close:active { transform: scale(.9); }
+.panel-body { overflow-y: auto; padding: 4px 26px 28px; }
+.panel-body > * { animation: rise .45s var(--ease) both; }
+.panel-body > *:nth-child(2) { animation-delay: .04s; } .panel-body > *:nth-child(3) { animation-delay: .08s; }
+.panel-body > *:nth-child(4) { animation-delay: .12s; } .panel-body > *:nth-child(5) { animation-delay: .16s; }
+.panel-body > *:nth-child(n+6) { animation-delay: .2s; }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+.panel h2 { font-size: 26px; line-height: 1.15; font-weight: 700; letter-spacing: -.025em; margin: 0 0 10px; }
+.panel .meta { font-size: 14px; margin: 0 0 18px; }
+.lead { font-size: 16px; line-height: 1.5; margin: 0 0 20px; }
+.cta { display: inline-flex; align-items: center; gap: 6px; padding: 10px 20px; border-radius: 99px; background: var(--accent); color: #fff; font-weight: 600; font-size: 14px; text-decoration: none; transition: transform .15s var(--ease), filter .2s; }
+.cta:hover { filter: brightness(1.08); }
+.cta:active { transform: scale(.96); }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 24px 0; }
+.tile { background: var(--surface); border-radius: 16px; padding: 14px; box-shadow: 0 0 0 .5px var(--line); }
+.tile small { display: block; color: var(--text-2); font-size: 12px; margin-bottom: 4px; }
+.tile strong { font-size: 19px; font-weight: 700; letter-spacing: -.02em; }
+.tile strong.none { color: var(--text-3); font-weight: 500; font-size: 15px; }
+.section { font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); margin: 26px 0 12px; }
+.match { background: var(--surface); border-radius: 16px; padding: 16px; margin-bottom: 10px; box-shadow: 0 0 0 .5px var(--line); transition: opacity .3s; }
+.match.off { opacity: .45; }
+.match-head { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.match-head span:last-child { margin-left: auto; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.match-bar { height: 5px; border-radius: 99px; background: var(--surface-2); margin: 10px 0 12px; overflow: hidden; }
+.match-bar i { display: block; height: 100%; width: 0; background: var(--c); border-radius: 99px; transition: width .8s var(--ease) .15s; }
+.match p { margin: 0; font-size: 14px; }
+.match blockquote { margin: 12px 0 0; padding: 0 0 0 12px; border-left: 3px solid var(--c); color: var(--text-2); font-size: 14px; font-style: italic; }
+.match cite { display: block; font-style: normal; font-size: 11px; color: var(--text-3); margin-top: 4px; }
+.weight-note { font-size: 12px; color: var(--text-3); font-weight: 500; }
+details { margin-top: 18px; }
+summary { cursor: pointer; font-weight: 600; font-size: 14px; color: var(--accent); list-style: none; }
+summary::-webkit-details-marker { display: none; }
+.fulltext { white-space: pre-wrap; font-size: 13.5px; line-height: 1.55; color: var(--text-2); margin-top: 12px; }
+
+.toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 80px); background: var(--text); color: var(--bg); padding: 11px 20px; border-radius: 99px; font-size: 14px; font-weight: 500; opacity: 0; transition: transform .45s var(--ease), opacity .3s; z-index: 20; max-width: calc(100vw - 32px); }
+.toast.on { transform: translate(-50%, 0); opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="controls" aria-label="Criteria">
+    <section class="card">
+      <p class="eyebrow">Themes and weights</p>
+      <div class="split" id="split" aria-hidden="true"></div>
+      <div id="themes"></div>
+      <p class="hint">Weights always add up to 100%. Moving one slider rebalances the others.</p>
+    </section>
+    <section class="card">
+      <p class="eyebrow">Minimum match</p>
+      <div class="field-row"><span>Show calls scoring at least</span><strong id="thresholdValue">40</strong></div>
+      <input type="range" id="threshold" min="0" max="100" step="1" value="40" aria-label="Minimum match score">
+      <p class="hint" id="thresholdHint"></p>
+    </section>
+    <section class="card" style="padding: 12px">
+      <button class="refresh" id="refresh">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 4v5h-5"/></svg>
+        <span id="refreshLabel">Refresh from the EU portal</span>
+      </button>
+      <div class="progress" id="progress"><i></i></div>
+    </section>
+  </aside>
+
+  <main>
+    <h1>EU funding calls</h1>
+    <p class="sub">Ranked for CLIC Innovation by the themes you care about.</p>
+    <div class="toolbar">
+      <div class="segmented" id="view" role="group" aria-label="Which calls">
+        <span class="thumb"></span>
+        <button data-v="live" aria-pressed="true">Open and upcoming</button>
+        <button data-v="past" aria-pressed="false">Past 12 months</button>
+      </div>
+      <div class="segmented" id="mode" role="group" aria-label="Show as">
+        <span class="thumb"></span>
+        <button data-v="list" aria-pressed="true">Calls</button>
+        <button data-v="dash" aria-pressed="false">Dashboard</button>
+      </div>
+    </div>
+    <div class="filters">
+      <div class="chips" id="chips" role="group" aria-label="Filter"></div>
+      <div class="sortbox" id="sortbox"><span>Sort</span>
+        <div class="segmented small" id="sort" role="group" aria-label="Sort by">
+          <span class="thumb"></span>
+          <button data-v="match" aria-pressed="true">Best match</button>
+          <button data-v="deadline" aria-pressed="false">Deadline</button>
+          <button data-v="newest" aria-pressed="false">Newest</button>
+          <button data-v="budget" aria-pressed="false">Budget</button>
+        </div>
+      </div>
+    </div>
+    <section class="summary" aria-live="polite">
+      <div>
+        <div class="big" id="relevant">0</div>
+        <div class="big-label">relevant of <b id="checked">0</b> calls checked</div>
+      </div>
+      <div class="breakdown" id="breakdown"></div>
+    </section>
+    <div class="empty" id="empty" hidden><strong>No calls reach this score</strong>Lower the minimum match, clear a filter, or give more weight to another theme.</div>
+    <div class="views" id="listView">
+      <ol class="list" id="list"></ol>
+      <button class="more" id="more" hidden>Show more</button>
+      <p class="foot" id="foot"></p>
+    </div>
+    <div class="views" id="dashView" hidden>
+      <div class="kpis">
+        <div class="kpi"><small>Funding on offer</small><strong id="kFunding">0</strong><span id="kFundingNote"></span></div>
+        <div class="kpi"><small>Projects to be funded</small><strong id="kGrants">0</strong><span>expected grants across these calls</span></div>
+        <div class="kpi"><small>Typical grant</small><strong id="kTypical">0</strong><span>median funding per project</span></div>
+        <div class="kpi"><small id="kSoonLabel">Closing in 30 days</small><strong id="kSoon">0</strong><span id="kSoonNote"></span></div>
+      </div>
+      <div class="dash">
+        <section class="panelcard wide"><h3 id="monthsTitle">Deadlines ahead</h3><p class="note" id="monthsNote"></p><div class="cols" id="months"></div><div class="colx" id="monthsX"></div></section>
+        <section class="panelcard"><h3>Funding by theme</h3><p class="note">Budget of relevant calls where the theme is a main subject. A call can count under more than one theme.</p><div class="hbars" id="byTheme"></div></section>
+        <section class="panelcard"><h3>How the minimum match cuts</h3><p class="note" id="histNote"></p><div class="cols hist" id="hist"><span class="cut" id="cut"></span></div><div class="colx" id="histX"></div></section>
+        <section class="panelcard"><h3>By programme</h3><p class="note">Relevant calls and their combined budget.</p><div class="hbars" id="byProgramme"></div></section>
+        <section class="panelcard"><h3>By type of action</h3><p class="note">Relevant calls and their combined budget.</p><div class="hbars" id="byKind"></div></section>
+        <section class="panelcard wide" id="topsCard"><h3>Largest strong matches</h3><p class="note">Calls matching 70 or more, by topic budget. Select one to read it.</p><ol class="tops" id="tops"></ol></section>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="panel" id="panel" aria-label="Call detail" aria-hidden="true">
+  <div class="panel-bar"><span class="panel-id" id="panelId"></span><button class="close" id="close" aria-label="Close">✕</button></div>
+  <div class="panel-body" id="panelBody"></div>
+</aside>
+<div class="toast" id="toast" role="status"></div>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const STRONG = 70;         // a match this high means a theme you weight is central to the call
+const MAIN_SUBJECT = 51;   // the judge's scale: from 51 a theme is a main subject of the call
+const PAGE = 40;
+const TODAY = new Date().toISOString().slice(0, 10);
+
+let THEMES = {}, KEYS = [], CALLS = [];
+const S = { view: "live", mode: "list", sort: "match", kinds: new Set(), fresh: false, on: {}, w: {}, threshold: 40, limit: PAGE, selected: null };
+const NEW_DAYS = 30;
+const daysAgo = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+const isNew = call => call.first_seen >= daysAgo(NEW_DAYS);
+const KINDS = { IA: "Innovation actions", RIA: "Research and innovation", CSA: "Coordination and support", Other: "Other grants" };
+function kind(call) {
+  const a = call.action_type || "";
+  return /Research and Innovation/i.test(a) ? "RIA" : /Innovation Action/i.test(a) ? "IA" : /Coordination and Support/i.test(a) ? "CSA" : "Other";
+}
+const STAGES = { "two-stage": "Two-stage", "multiple cut-off": "Several cut-offs" };
+const badges = call => (isNew(call) ? `<span class="pill new">New</span>` : "") + (STAGES[call.deadline_model] ? `<span class="pill">${STAGES[call.deadline_model]}</span>` : "");
+const SORTS = {
+  match: (a, b) => b.score - a.score || deadline(a.call).localeCompare(deadline(b.call)),
+  deadline: (a, b) => (S.view === "past" ? -1 : 1) * (deadline(a.call) || "9999").localeCompare(deadline(b.call) || "9999") || b.score - a.score,
+  newest: (a, b) => (b.call.first_seen || "").localeCompare(a.call.first_seen || "") || b.score - a.score,
+  budget: (a, b) => (b.call.budget?.total || 0) - (a.call.budget?.total || 0) || b.score - a.score,
+};
+
+/* ---------- Scoring: the only place the ranking is decided ---------- */
+// Each theme's score is scaled by its weight relative to the heaviest theme, then the
+// themes are combined so that one strong match is enough and several lift the call further.
+function match(call) {
+  const active = KEYS.filter(k => S.on[k]);
+  const top = Math.max(...active.map(k => S.w[k]));
+  let miss = 1, lead = active[0], best = -1;
+  for (const k of active) {
+    const part = (top ? S.w[k] / top : 1) * call.themes[k].score / 100;
+    miss *= 1 - part;
+    if (part > best) { best = part; lead = k; }
+  }
+  return { score: Math.round((1 - miss) * 100), lead };
+}
+
+function deadline(call) {
+  const ahead = call.deadlines.filter(d => d >= TODAY);
+  return ahead[0] || call.deadlines[call.deadlines.length - 1] || "";
+}
+function niceDate(iso) {
+  return iso ? new Date(iso + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "No deadline set";
+}
+function deadlineHtml(call) {
+  const d = deadline(call);
+  if (!d) return "No deadline set";
+  const days = Math.round((new Date(d) - new Date(TODAY)) / 864e5);
+  if (days < 0) return `Closed ${niceDate(d)}`;
+  const left = days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`;
+  return `${niceDate(d)} <span class="sep">·</span> <span class="${days <= 30 ? "soon" : ""}">${left}</span>`;
+}
+function money(n) {
+  if (!n) return null;
+  if (n >= 1e9) return `€${(n / 1e9).toFixed(1).replace(/\.0$/, "")}B`;
+  return n >= 1e6 ? `€${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace(/\.0$/, "")}M` : `€${Math.round(n / 1e3)}k`;
+}
+
+/* ---------- Weights: always 100 across the themes that are on ---------- */
+function rebalance(fixed) {
+  const others = KEYS.filter(k => S.on[k] && k !== fixed);
+  const rest = 100 - (fixed ? S.w[fixed] : 0);
+  const sum = others.reduce((t, k) => t + S.w[k], 0);
+  for (const k of others) S.w[k] = sum ? S.w[k] / sum * rest : rest / others.length;
+  if (fixed && !others.length) S.w[fixed] = 100;
+}
+function shown() {  // whole percentages that still add up to 100
+  const active = KEYS.filter(k => S.on[k]);
+  const out = Object.fromEntries(active.map(k => [k, Math.round(S.w[k])]));
+  const heaviest = active.reduce((a, b) => S.w[a] >= S.w[b] ? a : b);
+  out[heaviest] += 100 - active.reduce((t, k) => t + out[k], 0);
+  return out;
+}
+
+/* ---------- Controls ---------- */
+function buildControls() {
+  $("themes").innerHTML = KEYS.map(k => `
+    <div class="theme" data-k="${k}" style="--c: var(--${k})">
+      <div class="theme-head">
+        <button class="switch" role="switch" aria-checked="true" aria-label="${esc(THEMES[k].label)}"></button>
+        <span class="theme-name">${esc(THEMES[k].label)}</span>
+        <span class="theme-pct"></span>
+      </div>
+      <div class="theme-slider"><input type="range" min="0" max="100" step="1" aria-label="${esc(THEMES[k].label)} weight"></div>
+    </div>`).join("");
+  $("split").innerHTML = KEYS.map(k => `<i data-k="${k}" style="background: var(--${k})"></i>`).join("");
+  $("breakdown").innerHTML = KEYS.map(k => `
+    <div class="bd" data-k="${k}" style="--c: var(--${k})">
+      <span class="bd-name"><span class="dot"></span>${esc(THEMES[k].label)}</span>
+      <span class="bd-track"><i></i></span><span class="bd-n">0</span>
+    </div>`).join("");
+
+  for (const el of $("themes").children) {
+    const k = el.dataset.k;
+    el.querySelector("input").addEventListener("input", e => {
+      S.w[k] = +e.target.value; rebalance(k); update();
+    });
+    el.querySelector(".switch").addEventListener("click", e => {
+      const active = KEYS.filter(x => S.on[x]);
+      if (S.on[k] && active.length === 1) {   // one theme must stay on
+        e.currentTarget.classList.remove("shake"); void e.currentTarget.offsetWidth;
+        return e.currentTarget.classList.add("shake");
+      }
+      S.on[k] = !S.on[k];
+      if (S.on[k]) { S.w[k] = 100 / (active.length + 1); rebalance(k); }
+      else { S.w[k] = 0; rebalance(); }
+      update();
+    });
+  }
+  $("threshold").addEventListener("input", e => { S.threshold = +e.target.value; S.limit = PAGE; update(); });
+  for (const [id, key] of [["view", "view"], ["mode", "mode"], ["sort", "sort"]]) {
+    for (const b of $(id).querySelectorAll("button")) b.addEventListener("click", () => {
+      S[key] = b.dataset.v; S.limit = PAGE;
+      for (const x of $(id).querySelectorAll("button")) x.setAttribute("aria-pressed", x === b);
+      moveThumb($(id)); update();
+    });
+    moveThumb($(id));
+  }
+  addEventListener("resize", () => ["view", "mode", "sort"].forEach(id => moveThumb($(id))));
+  $("chips").innerHTML = Object.entries(KINDS).map(([k, label]) => `<button class="chip" data-kind="${k}" aria-pressed="false">${label}<small></small></button>`).join("")
+    + `<button class="chip" data-fresh aria-pressed="false">New in ${NEW_DAYS} days<small></small></button>`;
+  for (const chip of $("chips").children) chip.addEventListener("click", () => {
+    const k = chip.dataset.kind;
+    if (k) S.kinds.has(k) ? S.kinds.delete(k) : S.kinds.add(k); else S.fresh = !S.fresh;
+    chip.setAttribute("aria-pressed", k ? S.kinds.has(k) : S.fresh);
+    S.limit = PAGE; update();
+  });
+  $("more").addEventListener("click", () => { S.limit += PAGE; update(); });
+}
+
+function moveThumb(seg) {
+  const on = seg.querySelector('button[aria-pressed="true"]'), thumb = seg.querySelector(".thumb");
+  thumb.style.width = on.offsetWidth + "px"; thumb.style.transform = `translateX(${on.offsetLeft}px)`;
+}
+
+function paintControls() {
+  const pct = shown();
+  for (const el of $("themes").children) {
+    const k = el.dataset.k, input = el.querySelector("input");
+    el.classList.toggle("off", !S.on[k]);
+    el.querySelector(".switch").setAttribute("aria-checked", S.on[k]);
+    el.querySelector(".theme-pct").textContent = S.on[k] ? pct[k] + "%" : "";
+    if (document.activeElement !== input || !S.on[k]) input.value = S.w[k];
+    input.style.setProperty("--fill", S.w[k] + "%");
+    input.style.setProperty("--c", `var(--${k})`);
+  }
+  for (const seg of $("split").children) {
+    seg.style.flexGrow = S.on[seg.dataset.k] ? S.w[seg.dataset.k] : 0;
+    seg.style.opacity = S.on[seg.dataset.k] && S.w[seg.dataset.k] > 0 ? 1 : 0;
+  }
+  $("thresholdValue").textContent = S.threshold;
+  $("threshold").style.setProperty("--fill", S.threshold + "%");
+}
+
+/* ---------- Animated numbers ---------- */
+const tweens = new WeakMap();
+function countTo(el, to, fmt = Math.round) {
+  const from = +el.dataset.n || 0;
+  if (from === to) return;
+  el.dataset.n = to;
+  cancelAnimationFrame(tweens.get(el));
+  const start = performance.now();
+  const step = now => {
+    const t = Math.min(1, (now - start) / 420), e = 1 - Math.pow(1 - t, 3);
+    el.textContent = fmt(from + (to - from) * e);
+    if (t < 1) tweens.set(el, requestAnimationFrame(step));
+  };
+  tweens.set(el, requestAnimationFrame(step));
+}
+
+/* ---------- List, with rows that glide to their new place ---------- */
+const rowEls = new Map();
+function makeRow(call) {
+  const li = document.createElement("li");
+  li.className = "row"; li.dataset.id = call.id; li.tabIndex = 0; li.setAttribute("role", "button");
+  li.innerHTML = `
+    <span class="rank"></span>
+    <span class="ring"><svg viewBox="0 0 54 54"><circle class="track" cx="27" cy="27" r="22"/><circle class="arc" cx="27" cy="27" r="22"/></svg><span></span></span>
+    <span class="body">
+      <span class="title">${esc(call.title)}</span>
+      <span class="meta">
+        ${call.status !== "closed" ? `<span class="pill ${esc(call.status)}">${call.status === "open" ? "Open" : "Upcoming"}</span>` : ""}${badges(call)}
+        <span>${esc(call.programme)}</span><span class="sep">·</span><span>${deadlineHtml(call)}</span>
+      </span>
+      <span class="why"></span>
+    </span>
+    <span class="mini">${KEYS.map(k => `<div data-k="${k}" style="--c: var(--${k})" title="${esc(THEMES[k].label)}: ${call.themes[k].score}"><u><i style="width:${call.themes[k].score}%"></i></u>${call.themes[k].score}</div>`).join("")}</span>
+    <span class="chev" aria-hidden="true">›</span>`;
+  li.addEventListener("click", () => openPanel(call.id));
+  li.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPanel(call.id); } });
+  return li;
+}
+function paintRow(li, row, rank) {
+  const { call, score, lead } = row;
+  li.style.setProperty("--c", `var(--${lead})`);
+  li.querySelector(".rank").textContent = rank;
+  li.querySelector(".ring span").textContent = score;
+  li.querySelector(".arc").style.strokeDashoffset = 138.2 * (1 - score / 100);
+  li.querySelector(".why").innerHTML = `<b>${esc(THEMES[lead].label)}.</b> ${esc(call.themes[lead].reason)}`;
+  for (const m of li.querySelectorAll(".mini div")) m.classList.toggle("off", !S.on[m.dataset.k]);
+  li.classList.toggle("selected", call.id === S.selected);
+}
+
+function paintList(rows) {
+  const list = $("list"), ease = "cubic-bezier(.22,.9,.24,1)";
+  const before = new Map();
+  for (const li of list.children) if (!li.dataset.leaving) before.set(li.dataset.id, li.getBoundingClientRect().top);
+  const keep = new Set(rows.map(r => r.call.id));
+
+  for (const li of [...list.children]) {   // rows that drop out fade away where they stood
+    if (li.dataset.leaving || keep.has(li.dataset.id)) continue;
+    rowEls.delete(li.dataset.id);
+    const top = li.offsetTop;
+    li.dataset.leaving = "1";
+    Object.assign(li.style, { position: "absolute", top: top + "px", left: 0, right: 0, pointerEvents: "none", zIndex: 0 });
+    li.animate([{ opacity: 1 }, { opacity: 0, transform: "scale(.96)" }], { duration: 260, easing: ease }).onfinish = () => li.remove();
+  }
+  rows.forEach((row, i) => {
+    let li = rowEls.get(row.call.id);
+    if (!li) { li = makeRow(row.call); rowEls.set(row.call.id, li); }
+    paintRow(li, row, i + 1);
+    if (list.children[i] !== li) list.insertBefore(li, list.children[i] || null);
+  });
+  for (const li of list.querySelectorAll("li[data-leaving]")) list.appendChild(li);
+
+  rows.forEach((row, i) => {
+    const li = rowEls.get(row.call.id), was = before.get(row.call.id);
+    for (const a of li.getAnimations()) a.cancel();
+    const now = li.getBoundingClientRect().top;
+    if (was == null) {
+      li.animate([{ opacity: 0, transform: "translateY(14px) scale(.98)" }, { opacity: 1, transform: "none" }],
+        { duration: 420, easing: ease, delay: Math.min(i, 12) * 22, fill: "backwards" });
+    } else if (Math.abs(was - now) > 1) {
+      li.animate([{ transform: `translateY(${was - now}px)` }, { transform: "none" }], { duration: 520, easing: ease });
+    }
+  });
+}
+
+/* ---------- One update for everything ---------- */
+let queued = false;
+function update() { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; paint(); }); } }
+function paint() {
+  paintControls();
+  const scored = CALLS.filter(c => (c.status === "closed") === (S.view === "past")).map(call => ({ call, ...match(call) }));
+  const passing = scored.filter(r => r.score >= S.threshold);
+  const freshOk = r => !S.fresh || isNew(r.call), kindOk = r => !S.kinds.size || S.kinds.has(kind(r.call));
+  for (const chip of $("chips").children) {   // each chip counts what selecting it would show
+    const k = chip.dataset.kind;
+    chip.querySelector("small").textContent = passing.filter(r => k ? kind(r.call) === k && freshOk(r) : isNew(r.call) && kindOk(r)).length;
+  }
+  const inView = scored.filter(r => freshOk(r) && kindOk(r));
+  const rows = inView.filter(r => r.score >= S.threshold).sort(SORTS[S.sort]);
+
+  countTo($("relevant"), rows.length);
+  countTo($("checked"), inView.length);
+  for (const el of $("breakdown").children) {
+    const k = el.dataset.k, n = rows.filter(r => r.call.themes[k].score >= MAIN_SUBJECT).length;
+    el.classList.toggle("off", !S.on[k]);
+    el.querySelector("i").style.width = (rows.length ? n / rows.length * 100 : 0) + "%";
+    countTo(el.querySelector(".bd-n"), n);
+  }
+  const hidden = inView.length - rows.length;
+  $("thresholdHint").textContent = hidden ? `${hidden} calls score below ${S.threshold} and are hidden.` : "Every call in this view is shown.";
+  $("empty").hidden = rows.length > 0;
+  $("listView").hidden = S.mode !== "list" || !rows.length;
+  $("dashView").hidden = S.mode !== "dash" || !rows.length;
+  $("sortbox").hidden = S.mode !== "list";
+  if (S.mode === "list") {
+    paintList(rows.slice(0, S.limit));
+    $("more").hidden = rows.length <= S.limit;
+    $("more").textContent = `Show ${Math.min(PAGE, rows.length - S.limit)} more`;
+    $("foot").textContent = rows.length ? `Showing ${Math.min(S.limit, rows.length)} of ${rows.length} relevant calls` : "";
+  } else paintDash(rows, inView);
+}
+
+/* ---------- Dashboard: totals over the calls that pass the current criteria ---------- */
+const sum = (rows, f) => rows.reduce((t, r) => t + (f(r) || 0), 0);
+const budgetOf = r => r.call.budget?.total || 0;
+const moneyFmt = n => money(n) || "€0";
+
+// Horizontal bars that keep their rows between updates, so they grow and shrink in place.
+function hbars(box, items) {
+  const have = new Map([...box.children].map(el => [el.dataset.key, el]));
+  const top = Math.max(1, ...items.map(i => i.value));
+  items.forEach((item, i) => {
+    let el = have.get(item.key);
+    if (!el) {
+      el = document.createElement("div"); el.className = "hbar"; el.dataset.key = item.key;
+      el.innerHTML = `<span></span><u><i></i></u><em></em>`;
+      box.appendChild(el); el.getBoundingClientRect();
+    }
+    have.delete(item.key);
+    if (box.children[i] !== el) box.insertBefore(el, box.children[i]);
+    if (item.color) el.style.setProperty("--c", item.color);
+    el.firstElementChild.textContent = item.label; el.firstElementChild.title = item.label;
+    el.querySelector("i").style.width = item.value / top * 100 + "%";
+    el.querySelector("em").innerHTML = `${esc(item.text)}${item.sub ? `<small>${esc(item.sub)}</small>` : ""}`;
+    el.dataset.tip = item.tip || "";
+  });
+  for (const el of have.values()) el.remove();
+}
+function columns(box, axis, bars) {
+  if (box.querySelectorAll(".col").length !== bars.length) {
+    for (const old of box.querySelectorAll(".col")) old.remove();
+    box.insertAdjacentHTML("beforeend", bars.map(() => `<div class="col"><b></b><i></i></div>`).join(""));
+    box.getBoundingClientRect();
+  }
+  const top = Math.max(1, ...bars.map(b => b.value));
+  box.querySelectorAll(".col").forEach((el, i) => {
+    const bar = bars[i];
+    el.querySelector("b").textContent = bar.value;
+    el.querySelector("i").style.height = bar.value / top * 78 + "%";
+    el.classList.toggle("zero", !bar.value); el.classList.toggle("dim", !!bar.dim);
+    el.dataset.tip = bar.tip;
+  });
+  axis.innerHTML = bars.map(b => `<span>${esc(b.label)}</span>`).join("");
+}
+function grouped(rows, keyOf, labelOf, limit) {
+  const groups = new Map();
+  for (const r of rows) { const k = keyOf(r); const g = groups.get(k) || { key: k, n: 0, budget: 0 }; g.n++; g.budget += budgetOf(r); groups.set(k, g); }
+  let list = [...groups.values()].sort((a, b) => b.n - a.n || b.budget - a.budget);
+  if (limit && list.length > limit) {
+    const rest = list.slice(limit - 1);
+    list = [...list.slice(0, limit - 1), { key: "__other", n: sum(rest, g => g.n), budget: sum(rest, g => g.budget), other: rest.length }];
+  }
+  return list.map(g => ({
+    key: g.key, label: g.other ? `${g.other} other programmes` : labelOf(g.key), value: g.n,
+    text: `${g.n} call${g.n === 1 ? "" : "s"}`, sub: g.budget ? moneyFmt(g.budget) : "no budget stated",
+    tip: `${g.other ? "Other programmes" : labelOf(g.key)}\n${g.n} relevant call${g.n === 1 ? "" : "s"} · ${g.budget ? moneyFmt(g.budget) : "no budget stated"}`,
+  }));
+}
+
+function paintDash(rows, inView) {
+  const past = S.view === "past", withBudget = rows.filter(budgetOf);
+  countTo($("kFunding"), sum(rows, budgetOf), moneyFmt);
+  const strong = rows.filter(r => r.score >= STRONG);
+  $("kFundingNote").textContent = `${moneyFmt(sum(strong, budgetOf))} of it in the ${strong.length} matches of ${STRONG} or more. ${rows.length - withBudget.length} calls state no budget.`;
+  countTo($("kGrants"), sum(rows, r => r.call.budget?.expected_grants));
+  const grants = rows.map(r => r.call.budget?.max_per_project).filter(Boolean).sort((a, b) => a - b);
+  countTo($("kTypical"), grants.length ? grants[Math.floor((grants.length - 1) / 2)] : 0, moneyFmt);
+  const edge = past ? daysAgo(30) : daysAgo(-30);
+  const soon = rows.filter(r => { const d = deadline(r.call); return d && (past ? d >= edge && d <= TODAY : d >= TODAY && d <= edge); });
+  $("kSoonLabel").textContent = past ? "Closed in the last 30 days" : "Closing in 30 days";
+  countTo($("kSoon"), soon.length);
+  $("kSoonNote").textContent = `${rows.filter(r => isNew(r.call)).length} first listed in the last ${NEW_DAYS} days`;
+
+  // Deadlines per month: the 12 months ahead, or the 12 behind in the past view.
+  const months = [...Array(12)].map((_, i) => {
+    const d = new Date(TODAY.slice(0, 7) + "-01T00:00:00"); d.setMonth(d.getMonth() + (past ? i - 11 : i));
+    return { ym: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`, label: d.toLocaleDateString("en-GB", { month: "short" }), year: d.getFullYear() };
+  });
+  const later = rows.filter(r => { const d = deadline(r.call).slice(0, 7); return d && (past ? d < months[0].ym : d > months[11].ym); }).length;
+  columns($("months"), $("monthsX"), months.map((m, i) => {
+    const hit = rows.filter(r => deadline(r.call).startsWith(m.ym));
+    return { value: hit.length, label: m.label + (i === 0 || m.label === "Jan" ? " " + String(m.year).slice(2) : ""),
+      tip: `${m.label} ${m.year}\n${hit.length} deadline${hit.length === 1 ? "" : "s"} · ${moneyFmt(sum(hit, budgetOf))}` };
+  }));
+  $("monthsTitle").textContent = past ? "Deadlines passed" : "Deadlines ahead";
+  $("monthsNote").textContent = `Relevant calls by the month of their ${past ? "last" : "next"} deadline.` + (later ? ` ${later} more fall ${past ? "earlier" : "later"}.` : "");
+
+  hbars($("byTheme"), KEYS.filter(k => S.on[k]).map(k => {
+    const hit = rows.filter(r => r.call.themes[k].score >= MAIN_SUBJECT), total = sum(hit, budgetOf);
+    return { key: k, label: THEMES[k].label, value: total, color: `var(--${k})`, text: moneyFmt(total), sub: `${hit.length} call${hit.length === 1 ? "" : "s"}`,
+      tip: `${THEMES[k].label}\n${moneyFmt(total)} across ${hit.length} calls` };
+  }));
+  hbars($("byProgramme"), grouped(rows, r => r.call.programme, k => k, 7));
+  hbars($("byKind"), grouped(rows, r => kind(r.call), k => KINDS[k]));
+
+  // Match scores of every call in view, in steps of ten, with the cut marked.
+  const bins = [...Array(10)].map((_, i) => inView.filter(r => Math.min(9, Math.floor(r.score / 10)) === i).length);
+  columns($("hist"), $("histX"), bins.map((n, i) => ({ value: n, label: `${i * 10}`, dim: (i + 1) * 10 <= S.threshold,
+    tip: `Match ${i * 10} to ${i === 9 ? 100 : i * 10 + 9}\n${n} call${n === 1 ? "" : "s"}` })));
+  $("cut").style.left = S.threshold + "%"; $("cut").dataset.label = `minimum ${S.threshold}`;
+  $("histNote").textContent = `All ${inView.length} calls in this view by match score. ${rows.length} sit at or above the minimum.`;
+
+  const tops = strong.filter(budgetOf).sort((a, b) => budgetOf(b) - budgetOf(a)).slice(0, 6);
+  $("topsCard").hidden = !tops.length;
+  $("tops").innerHTML = tops.map(r => `<li data-id="${esc(r.call.id)}" tabindex="0" role="button">
+    <strong>${moneyFmt(budgetOf(r))}</strong><span>${esc(r.call.title)}</span>
+    <small>${esc(r.call.programme)} · match ${r.score}</small><span class="chev" aria-hidden="true">›</span></li>`).join("");
+}
+$("tops").addEventListener("click", e => { const li = e.target.closest("li"); if (li) openPanel(li.dataset.id); });
+$("tops").addEventListener("keydown", e => { const li = e.target.closest("li"); if (li && e.key === "Enter") openPanel(li.dataset.id); });
+
+/* ---------- Tooltip for the charts ---------- */
+document.addEventListener("mousemove", e => {
+  const mark = e.target.closest?.("[data-tip]"), tip = $("tip");
+  if (!mark || !mark.dataset.tip) return tip.classList.remove("on");
+  tip.textContent = mark.dataset.tip; tip.classList.add("on");
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.min(innerWidth - w - 8, Math.max(8, e.clientX - w / 2)) + "px";
+  tip.style.top = (e.clientY - h - 14 < 8 ? e.clientY + 18 : e.clientY - h - 14) + "px";
+});
+
+/* ---------- Detail panel ---------- */
+function tile(label, value) {
+  return `<div class="tile"><small>${label}</small><strong class="${value ? "" : "none"}">${value || "Not stated"}</strong></div>`;
+}
+function matchesHtml(call) {
+  const pct = shown();
+  return KEYS.map(k => {
+    const t = call.themes[k];
+    return `<div class="match ${S.on[k] ? "" : "off"}" style="--c: var(--${k})">
+      <div class="match-head"><span class="dot"></span><span>${esc(THEMES[k].label)}</span>
+        <span class="weight-note">${S.on[k] ? `weighted ${pct[k]}%` : "not selected"}</span><span>${t.score}</span></div>
+      <div class="match-bar"><i data-w="${t.score}"></i></div>
+      <p>${esc(t.reason)}</p>
+      ${t.quote ? `<blockquote>“${esc(t.quote)}”<cite>Quoted from the call text</cite></blockquote>` : ""}
+    </div>`;
+  }).join("");
+}
+function openPanel(id) {
+  const call = CALLS.find(c => c.id === id);
+  if (!call) return;
+  S.selected = id;
+  const b = call.budget || {}, lo = money(b.min_per_project), hi = money(b.max_per_project);
+  $("panelId").textContent = [call.id, call.call_title].filter(Boolean).join("  ·  ");
+  $("panelBody").innerHTML = `
+    <h2>${esc(call.title)}</h2>
+    <p class="meta">
+      ${call.status !== "closed" ? `<span class="pill ${esc(call.status)}">${call.status === "open" ? "Open" : "Upcoming"}</span>` : `<span class="pill">Closed</span>`}${badges(call)}
+      ${call.action_type ? `<span>${esc(call.action_type)}</span><span class="sep">·</span>` : ""}
+      <span>${deadlineHtml(call)}</span>
+      ${call.status === "forthcoming" && call.opens ? `<span class="sep">·</span><span>opens ${niceDate(call.opens)}</span>` : ""}
+    </p>
+    <p class="lead">${esc(call.summary)}</p>
+    <a class="cta" href="${esc(call.url)}" target="_blank" rel="noopener">Open the original call <span aria-hidden="true">↗</span></a>
+    <div class="tiles">
+      ${tile("Match score", match(call).score)}
+      ${tile("Topic budget", money(b.total))}
+      ${tile(b.expected_grants ? `Per project · ${b.expected_grants} grant${b.expected_grants > 1 ? "s" : ""}` : "Per project", lo && hi && lo !== hi ? `${lo}–${hi}` : hi || lo)}
+    </div>
+    ${call.deadlines.length > 1 ? `<p class="hint">All deadlines: ${call.deadlines.map(niceDate).join(", ")}</p>` : ""}
+    <p class="section">Why it matches</p>
+    <div id="matches">${matchesHtml(call)}</div>
+    ${call.updates?.length ? `<p class="section">Latest from the portal</p>${call.updates.map(u => `<div class="update"><b>${niceDate(u.date)}</b><p>${esc(u.text)}</p></div>`).join("")}` : ""}
+    ${call.first_seen ? `<p class="hint">First listed on the portal ${niceDate(call.first_seen)}.</p>` : ""}
+    <details id="full"><summary>Read the full call text</summary><div class="fulltext">Loading…</div></details>`;
+  $("panelBody").scrollTop = 0;
+  requestAnimationFrame(() => { for (const bar of $("panelBody").querySelectorAll(".match-bar i")) bar.style.width = bar.dataset.w + "%"; });
+  $("full").addEventListener("toggle", async e => {
+    if (!e.target.open || e.target.dataset.loaded) return;
+    e.target.dataset.loaded = "1";
+    const box = e.target.querySelector(".fulltext");
+    try { box.textContent = (await (await fetch("/api/text?id=" + encodeURIComponent(id))).json()).text || "No text available."; }
+    catch { box.textContent = "Could not load the text."; }
+  });
+  $("panel").classList.add("on"); $("scrim").classList.add("on"); $("panel").setAttribute("aria-hidden", "false");
+  for (const [rid, li] of rowEls) li.classList.toggle("selected", rid === id);
+  $("close").focus({ preventScroll: true });
+}
+function closePanel() {
+  const li = rowEls.get(S.selected);
+  S.selected = null;
+  $("panel").classList.remove("on"); $("scrim").classList.remove("on"); $("panel").setAttribute("aria-hidden", "true");
+  for (const el of rowEls.values()) el.classList.remove("selected");
+  if (li) li.focus({ preventScroll: true });
+}
+$("close").addEventListener("click", closePanel);
+$("scrim").addEventListener("click", closePanel);
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && S.selected) return closePanel();
+  if (!S.selected || !["ArrowDown", "ArrowUp"].includes(e.key) || e.target.matches("input")) return;
+  const ids = [...$("list").children].filter(li => !li.dataset.leaving).map(li => li.dataset.id);
+  const next = ids[ids.indexOf(S.selected) + (e.key === "ArrowDown" ? 1 : -1)];
+  if (next) { e.preventDefault(); openPanel(next); rowEls.get(next).scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+});
+
+/* ---------- Refresh from the portal ---------- */
+let toastTimer;
+function toast(text) {
+  $("toast").textContent = text; $("toast").classList.add("on");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").classList.remove("on"), 4200);
+}
+async function watchRefresh(onDone) {
+  const s = await (await fetch("/api/status")).json();
+  $("refresh").disabled = s.running; $("refresh").classList.toggle("busy", s.running); $("progress").classList.toggle("on", s.running);
+  if (s.running) {
+    $("refreshLabel").textContent = s.stage === "judging" && s.total ? `Judging new calls · ${s.done} of ${s.total}` : "Fetching calls…";
+    $("progress").firstElementChild.style.width = (s.total ? s.done / s.total * 100 : 8) + "%";
+    return setTimeout(() => watchRefresh(onDone || reloadAfterRefresh), 900);
+  }
+  $("refreshLabel").textContent = "Refresh from the EU portal";
+  if (onDone) onDone(s);
+}
+async function reloadAfterRefresh(s) {
+  const before = CALLS.length;
+  await load();
+  toast(s.error || (CALLS.length > before ? `${CALLS.length - before} new calls added.` : "Up to date. No new calls."));
+}
+$("refresh").addEventListener("click", async () => {
+  $("refresh").disabled = true;
+  await fetch("/api/refresh", { method: "POST" });
+  watchRefresh(reloadAfterRefresh);
+});
+
+/* ---------- Start ---------- */
+async function load() {
+  const data = await (await fetch("/api/calls")).json();
+  CALLS = data.calls;
+  if (!KEYS.length) {
+    THEMES = data.themes; KEYS = Object.keys(THEMES);
+    for (const k of KEYS) { S.on[k] = true; S.w[k] = THEMES[k].weight; }
+    buildControls();
+  }
+  update();
+  if (!CALLS.length) { $("empty").hidden = false; $("empty").innerHTML = "<strong>No calls yet</strong>Use Refresh from the EU portal to fetch and judge them."; }
+}
+load().then(() => watchRefresh());
+</script>
+</body>
+</html>

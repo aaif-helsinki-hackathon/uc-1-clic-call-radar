@@ -9,7 +9,7 @@ Built with the [GAIK toolkit](https://github.com/GAIK-project/gaik-toolkit).
 ```bash
 cp .env.example .env        # add an OpenAI key; only needed to judge new calls
 uv sync
-uv run streamlit run app.py
+uv run python app.py     # then open http://localhost:8765
 ```
 
 The repository ships with fetched calls and their judgements in `data/`, so the app works
@@ -21,18 +21,29 @@ judges the ones that are new.
 1. **Fetch** (`calls.py`). Grant calls come from the public search API of the EU Funding &
    Tenders Portal: everything open or forthcoming, plus calls closed in the last 12 months.
    Stale index entries (marked open with a deadline years ago) and entries without a
-   description are dropped. Each call keeps its title, deadlines, link, text and the budget
-   rows of its own topic.
+   description are dropped. Each call keeps its title, deadlines, deadline model, link, text, the
+   budget rows of its own topic, the date the portal first listed it and its latest updates.
 2. **Judge** (`score.py`). Each call is read once by a language model through GAIK's
    `extract_fields`. For every theme it returns a score from 0 to 100, a one-sentence reason
    and a quote from the call text; GAIK only returns a quote that stands in the text word
    for word. The theme descriptions the judge works from are in `themes.py`, condensed from
    CLIC's own theme pages and research agendas (`research/clic-reference.md`).
-3. **Rank** (`app.py`). The sliders set how much each selected theme counts; the weights
-   always add up to 100%. The ranking is the weighted sum of the saved theme scores, so
-   moving a slider calls no model. A call is listed as relevant when at least one selected
-   theme reaches the threshold (50 by default), so a strong single-theme call is not lost
-   when that theme has a small weight.
+3. **Rank** (`app.py`, `web/index.html`). A small local server hands the calls and saved
+   scores to one web page, which ranks them in the browser, so moving a slider calls no
+   model. The sliders set how much each selected theme counts and always add up to 100%.
+   Each theme score is scaled by its weight relative to the heaviest theme, and the themes
+   are then combined so that one strong match is enough and several lift the call further:
+   `match = 1 - product(1 - weight/top weight x theme score/100)`. A call is shown when its
+   match reaches the minimum set in the sidebar (40 by default).
+
+## What the page offers
+
+- **Calls**: the ranked list, with filters by type of action and "new in 30 days", and
+  sorting by match, deadline, date first listed or budget. Each call opens in a side panel
+  with its summary, budget, per-theme reasons and quotes, and the portal's latest updates.
+- **Dashboard**: totals over the calls that pass the current criteria: funding on offer,
+  expected grants, typical grant, deadlines per month, funding by theme, programme and
+  type of action, and how the minimum match cuts the full set.
 
 ## Commands
 

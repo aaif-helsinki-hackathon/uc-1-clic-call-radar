@@ -35,7 +35,7 @@ def _search(statuses, page, sort=None):
 
 
 def _plain(markup):
-    text = re.sub(r"<(br|/p|/li|/h\d|/div)[^>]*>", "\n", markup or "", flags=re.I)
+    text = re.sub(r"<(br|/p|/li|/h\d|/div)[^>]*>", "\n", markup or "", flags=re.IGNORECASE)
     text = html.unescape(re.sub(r"<[^>]+>", " ", text))
     text = re.sub(r"[ \t\xa0]+", " ", text)
     return re.sub(r"\s*\n\s*", "\n", text).strip()
@@ -59,9 +59,23 @@ def _budget(raw, identifier):
     return {
         "total": total or None,
         "expected_grants": sum(row.get("expectedGrants") or 0 for row in rows) or None,
-        "min_per_project": min((row.get("minContribution") or 0 for row in rows)) or None,
-        "max_per_project": max((row.get("maxContribution") or 0 for row in rows)) or None,
+        "min_per_project": min(row.get("minContribution") or 0 for row in rows) or None,
+        "max_per_project": max(row.get("maxContribution") or 0 for row in rows) or None,
     }
+
+
+def _updates(raw):
+    """The portal's dated notices for a topic, newest first."""
+    try:
+        notices = json.loads(raw)
+    except (ValueError, TypeError):
+        return []
+    found = [
+        {"date": (n.get("lastChangeDate") or n.get("approvalDate") or "")[:10], "text": _plain(n.get("content"))[:700]}
+        for n in notices
+        if isinstance(n, dict) and _plain(n.get("content"))
+    ]
+    return sorted(found, key=lambda n: n["date"], reverse=True)[:3]
 
 
 def normalise(record):
@@ -83,6 +97,9 @@ def normalise(record):
         "action_type": ", ".join(dict.fromkeys(kinds)),
         "status": STATUS.get(first("status"), "unknown"),
         "opens": first("startDate")[:10],
+        "first_seen": first("esDA_FirstIngestDate")[:10],  # when the portal first listed it
+        "deadline_model": first("deadlineModel"),  # single-stage, two-stage, multiple cut-off
+        "updates": _updates(first("latestInfos")),
         "deadlines": sorted(d[:10] for d in meta.get("deadlineDate") or []),
         "url": url,
         "text": _plain(first("descriptionByte") or first("description")),
