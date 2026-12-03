@@ -4,6 +4,7 @@
 """
 
 import json
+import os
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -91,5 +92,7 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else PORT
-    print(f"EU call screener: http://localhost:{port}")
-    ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
+    # Local only by default; a container sets HOST=0.0.0.0 to be reachable from outside.
+    host = os.environ.get("HOST", "127.0.0.1")
+    print(f"EU call screener: http://localhost:{port}", flush=True)
+    ThreadingHTTPServer((host, port), Handler).serve_forever()

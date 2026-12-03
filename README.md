@@ -16,6 +16,23 @@ The repository ships with fetched calls and their judgements in `data/`, so the 
 straight away. **Refresh from the EU portal** in the sidebar fetches the current calls and
 judges the ones that are new.
 
+## Run it with Docker
+
+Every merge to `main` publishes an image to GitHub's container registry.
+
+```bash
+docker run -d --name clic-call-radar --restart unless-stopped \
+  -p 8765:8765 -v clic-radar-data:/app/data \
+  ghcr.io/aaif-helsinki-hackathon/clic-call-radar:latest
+```
+
+- The volume keeps refreshed calls and scores when the container is replaced. Leave it
+  out to always start from the data shipped in the image.
+- To enable **Refresh from the EU portal**, add `-e LLM_PROVIDER=openai -e OPENAI_API_KEY=...`.
+- The app has no login. Anyone who can reach the port can read it and, if a key is set,
+  start a refresh that spends model calls. Put it behind a private network or a proxy
+  with authentication.
+
 ## How it works
 
 1. **Fetch** (`calls.py`). Grant calls come from the public search API of the EU Funding &
